@@ -1,0 +1,16 @@
+{
+  "name": "avalanche-simulation-tests",
+  "version": "1.0.0",
+  "description": "雪崩模拟测试套件",
+  "scripts": {
+    "test": "node tests/runTests.js",
+    "test:unit": "node tests/unitTests.js",
+    "test:integration": "node tests/integrationTests.js"
+  },
+  "dependencies": {
+    "express": "^4.18.2",
+    "sqlite3": "^5.1.6",
+    "cors": "^2.8.5"
+  },
+  "devDependencies": {}
+}

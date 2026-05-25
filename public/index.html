@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>雪崩触发与运动模拟</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Microsoft YaHei', sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            min-height: 100vh;
+            color: #fff;
+        }
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        h1 {
+            text-align: center;
+            margin-bottom: 20px;
+            font-size: 2.5em;
+            text-shadow: 0 0 20px rgba(135, 206, 235, 0.5);
+        }
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 350px;
+            gap: 20px;
+        }
+        .canvas-container {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 15px;
+            padding: 20px;
+            backdrop-filter: blur(10px);
+        }
+        #simulationCanvas {
+            width: 100%;
+            border-radius: 10px;
+            background: linear-gradient(to bottom, #87CEEB 0%, #E0F6FF 100%);
+        }
+        .control-panel {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 15px;
+            padding: 25px;
+            backdrop-filter: blur(10px);
+        }
+        .control-group {
+            margin-bottom: 25px;
+        }
+        .control-group label {
+            display: block;
+            margin-bottom: 10px;
+            font-weight: bold;
+            color: #87CEEB;
+        }
+        .slider-container {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        input[type="range"] {
+            flex: 1;
+            height: 8px;
+            border-radius: 4px;
+            background: rgba(255, 255, 255, 0.2);
+            outline: none;
+            -webkit-appearance: none;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #87CEEB;
+            cursor: pointer;
+            box-shadow: 0 0 10px rgba(135, 206, 235, 0.5);
+        }
+        .value-display {
+            min-width: 60px;
+            text-align: right;
+            font-weight: bold;
+            color: #fff;
+        }
+        .button-group {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        button {
+            padding: 12px 20px;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #87CEEB 0%, #4A90D9 100%);
+            color: #fff;
+        }
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(135, 206, 235, 0.4);
+        }
+        .btn-danger {
+            background: linear-gradient(135deg, #ff6b6b 0%, #ee5a5a 100%);
+            color: #fff;
+        }
+        .btn-danger:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(255, 107, 107, 0.4);
+        }
+        .btn-success {
+            background: linear-gradient(135deg, #6bcf6b 0%, #5ab85a 100%);
+            color: #fff;
+            grid-column: span 2;
+        }
+        .btn-success:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(107, 207, 107, 0.4);
+        }
+        .status-panel {
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 10px;
+            padding: 15px;
+            margin-top: 20px;
+        }
+        .status-panel h3 {
+            margin-bottom: 15px;
+            color: #87CEEB;
+        }
+        .status-item {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 10px;
+            padding: 8px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 5px;
+        }
+        .status-label {
+            color: #aaa;
+        }
+        .status-value {
+            font-weight: bold;
+            color: #fff;
+        }
+        .records-section {
+            margin-top: 20px;
+            padding-top: 20px;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .records-section h3 {
+            margin-bottom: 15px;
+            color: #87CEEB;
+        }
+        .record-item {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 8px;
+            padding: 10px;
+            margin-bottom: 10px;
+            font-size: 12px;
+        }
+        .record-item p {
+            margin: 5px 0;
+        }
+        .criterion-info {
+            background: rgba(135, 206, 235, 0.1);
+            border: 1px solid rgba(135, 206, 235, 0.3);
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 20px;
+        }
+        .criterion-info p {
+            font-size: 13px;
+            line-height: 1.6;
+            color: #ccc;
+        }
+        .shear-stress {
+            color: #ff6b6b;
+            font-weight: bold;
+        }
+        .normal-stress {
+            color: #6bcf6b;
+            font-weight: bold;
+        }
+        .friction-angle {
+            color: #87CEEB;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>❄️ 雪崩触发与运动模拟</h1>
+        <div class="main-content">
+            <div class="canvas-container">
+                <canvas id="simulationCanvas" width="900" height="600"></canvas>
+            </div>
+            <div class="control-panel">
+                <div class="criterion-info">
+                    <p><strong>库仑破坏准则：</strong><br>
+                    当 <span class="shear-stress">剪应力</span> τ &gt; <span class="normal-stress">正应力</span> σ × tan(<span class="friction-angle">内摩擦角</span>φ) + 粘聚力c时，雪层发生剪切破坏</p>
+                </div>
+
+                <div class="control-group">
+                    <label>📐 山坡角度 (°)</label>
+                    <div class="slider-container">
+                        <input type="range" id="slopeAngle" min="20" max="50" value="35" step="1">
+                        <span class="value-display" id="slopeAngleValue">35°</span>
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <label>❄️ 雪层密度 (kg/m³)</label>
+                    <div class="slider-container">
+                        <input type="range" id="snowDensity" min="100" max="400" value="250" step="10">
+                        <span class="value-display" id="snowDensityValue">250</span>
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <label>🌡️ 温度梯度 (°C/m)</label>
+                    <div class="slider-container">
+                        <input type="range" id="tempGradient" min="0" max="20" value="8" step="0.5">
+                        <span class="value-display" id="tempGradientValue">8</span>
+                    </div>
+                </div>
+
+                <div class="button-group">
+                    <button class="btn-primary" id="startBtn">▶️ 开始模拟</button>
+                    <button class="btn-danger" id="resetBtn">🔄 重置</button>
+                    <button class="btn-success" id="saveBtn">💾 保存参数与记录</button>
+                </div>
+
+                <div class="status-panel">
+                    <h3>📊 实时状态</h3>
+                    <div class="status-item">
+                        <span class="status-label">稳定性系数:</span>
+                        <span class="status-value" id="stabilityFactor">--</span>
+                    </div>
+                    <div class="status-item">
+                        <span class="status-label">剪应力 (kPa):</span>
+                        <span class="status-value" id="shearStress">--</span>
+                    </div>
+                    <div class="status-item">
+                        <span class="status-label">抗剪强度 (kPa):</span>
+                        <span class="status-value" id="shearStrength">--</span>
+                    </div>
+                    <div class="status-item">
+                        <span class="status-label">雪崩速度 (m/s):</span>
+                        <span class="status-value" id="avalancheSpeed">0</span>
+                    </div>
+                    <div class="status-item">
+                        <span class="status-label">滑行距离 (m):</span>
+                        <span class="status-value" id="avalancheDistance">0</span>
+                    </div>
+                </div>
+
+                <div class="records-section">
+                    <h3>📜 最近记录</h3>
+                    <div id="recordsList">
+                        <p style="color: #888; text-align: center;">暂无记录</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <script src="modules/FailureModule.js"></script>
+    <script src="modules/MotionModule.js"></script>
+    <script src="modules/AvalancheSim.js"></script>
+    <script src="simulation.js"></script>
+</body>
+</html>
